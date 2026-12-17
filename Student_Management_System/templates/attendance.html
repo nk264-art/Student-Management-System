@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Attendance | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">DAILY TRACKING</p><h1>Attendance</h1><p class="muted">Record attendance by student and date.</p></div></div>
+<section class="panel"><h2>Mark Attendance</h2>
+{% if students %}<form method="post" class="form-grid compact">
+<div><label>Student</label><select name="student_id" required>{% for s in students %}<option value="{{ s.id }}">{{ s.roll_no }} — {{ s.name }}</option>{% endfor %}</select></div>
+<div><label>Date</label><input type="date" name="attendance_date" required></div>
+<div><label>Status</label><select name="status"><option>Present</option><option>Absent</option></select></div>
+<div class="form-actions"><button class="btn" type="submit">Save Attendance</button></div></form>
+{% else %}<p class="empty">Add a student before recording attendance.</p>{% endif %}</section>
+<section class="panel"><h2>Recent Attendance</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Roll No.</th><th>Student</th><th>Status</th></tr></thead><tbody>
+{% for a in records %}<tr><td>{{ a.attendance_date }}</td><td>{{ a.roll_no }}</td><td>{{ a.name }}</td><td><span class="status {{ a.status|lower }}">{{ a.status }}</span></td></tr>{% else %}<tr><td colspan="4" class="empty">No attendance recorded yet.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

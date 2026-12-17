@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | SMS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">OVERVIEW</p><h1>Dashboard</h1><p class="muted">Welcome, {{ session.get('username') }}. Here is your institute snapshot.</p></div>
+  <a class="btn" href="{{ url_for('add_student') }}">+ Add Student</a>
+</div>
+<div class="stats">
+  <div class="stat-card"><span>Total Students</span><strong>{{ total }}</strong><small>Registered records</small></div>
+  <div class="stat-card"><span>Present Entries</span><strong>{{ present }}</strong><small>Attendance records</small></div>
+  <div class="stat-card"><span>Absent Entries</span><strong>{{ absent }}</strong><small>Attendance records</small></div>
+</div>
+<section class="panel">
+  <div class="panel-head"><h2>Recently Added Students</h2><a href="{{ url_for('students') }}">View all →</a></div>
+  {% if recent %}
+  <div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Name</th><th>Course</th><th>Semester</th></tr></thead><tbody>
+  {% for s in recent %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.course or '—' }}</td><td>{{ s.semester or '—' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="empty">No student records yet. Add your first student to get started.</p>{% endif %}
+</section>
+{% endblock %}

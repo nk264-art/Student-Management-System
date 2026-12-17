@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Students | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">RECORD MANAGEMENT</p><h1>Students</h1><p class="muted">Add, search, update and manage student records.</p></div><a class="btn" href="{{ url_for('add_student') }}">+ Add Student</a></div>
+<form class="searchbar" method="get"><input name="q" value="{{ q }}" placeholder="Search by name, roll number or course"><button class="btn" type="submit">Search</button>{% if q %}<a class="btn secondary" href="{{ url_for('students') }}">Clear</a>{% endif %}</form>
+<section class="panel">
+<div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Name</th><th>Email</th><th>Course</th><th>Semester</th><th>Phone</th><th>Actions</th></tr></thead><tbody>
+{% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.email or '—' }}</td><td>{{ s.course or '—' }}</td><td>{{ s.semester or '—' }}</td><td>{{ s.phone or '—' }}</td><td class="actions"><a class="text-link" href="{{ url_for('edit_student', student_id=s.id) }}">Edit</a><form method="post" action="{{ url_for('delete_student', student_id=s.id) }}" onsubmit="return confirm('Delete this student?')"><button class="link-danger" type="submit">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="empty">No matching students found.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if student else 'Add' }} Student | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT RECORD</p><h1>{{ 'Edit Student' if student else 'Add Student' }}</h1><p class="muted">Fields marked * are required.</p></div><a class="btn secondary" href="{{ url_for('students') }}">← Back</a></div>
+<section class="panel form-panel"><form method="post" class="form-grid">
+<div><label>Roll Number *</label><input name="roll_no" required value="{{ student.roll_no if student else '' }}"></div>
+<div><label>Full Name *</label><input name="name" required value="{{ student.name if student else '' }}"></div>
+<div><label>Email</label><input name="email" type="email" value="{{ student.email if student else '' }}"></div>
+<div><label>Course / Branch</label><input name="course" placeholder="e.g. B.Tech CSE" value="{{ student.course if student else '' }}"></div>
+<div><label>Semester</label><input name="semester" placeholder="e.g. 5th" value="{{ student.semester if student else '' }}"></div>
+<div><label>Phone</label><input name="phone" value="{{ student.phone if student else '' }}"></div>
+<div class="form-actions"><button class="btn" type="submit">Save Student</button><a class="btn secondary" href="{{ url_for('students') }}">Cancel</a></div>
+</form></section>
+{% endblock %}

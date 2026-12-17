@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Admin Login | SMS{% endblock %}
+{% block content %}
+<section class="login-card">
+  <div class="logo-circle">SMS</div>
+  <h1>Welcome back</h1>
+  <p class="muted">Sign in to manage student information</p>
+  <form method="post">
+    <label>Username</label>
+    <input name="username" required placeholder="Enter username" autocomplete="username">
+    <label>Password</label>
+    <input name="password" type="password" required placeholder="Enter password" autocomplete="current-password">
+    <button class="btn full" type="submit">Login to Dashboard</button>
+  </form>
+  <p class="hint">Demo: <b>admin</b> / <b>admin123</b></p>
+</section>
+{% endblock %}
