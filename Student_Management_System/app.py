@@ -100,10 +100,6 @@ def init_db():
 # Create tables automatically for local runs and hosted PostgreSQL deployments.
 init_db()
 
-@app.context_processor
-def inject_storage_status():
-    return {"use_ephemeral_db": USE_EPHEMERAL_DB}
-
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
