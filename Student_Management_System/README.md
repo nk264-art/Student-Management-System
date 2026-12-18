@@ -58,7 +58,7 @@ A beginner-friendly CSE minor project built with Python Flask and SQLite.
 7. Delete a sample record if required.
 
 ## Database
-SQLite database file `students.db` is created automatically in this folder the first time the app runs. Tables: `students`, `attendance`, `results`.
+For local development, the app creates a SQLite database file named `students.db`. On Vercel, set `DATABASE_URL` (or `POSTGRES_URL`) to a hosted PostgreSQL connection string; the app creates the `students`, `attendance`, and `results` tables automatically. Vercel's function filesystem is read-only, so SQLite is only supported for local development.
 
 ## Important note
 This is an academic demonstration project. The login credentials and Flask secret key are hard-coded for local demonstration only. For real deployment, use hashed passwords, environment-based secrets, CSRF protection, HTTPS, and proper role-based access control.
@@ -67,11 +67,9 @@ This is an academic demonstration project. The login credentials and Flask secre
 
 1. Push this project to GitHub.
 2. Import the repository in Vercel.
-3. Keep the default framework/preset settings and deploy.
-4. In Vercel Project Settings → Environment Variables, add:
-   - `SECRET_KEY` = a long random secret value
-5. Redeploy the project after adding the variable.
+3. Set the Vercel Root Directory to `Student_Management_System` if the repository contains this project in that subfolder.
+4. Add a PostgreSQL database through a Vercel Marketplace provider such as Neon or Supabase, then connect it to the Vercel project. Make sure the database URL is available as `DATABASE_URL` or `POSTGRES_URL` in the Production environment.
+5. In Vercel Project Settings → Environment Variables, add `SECRET_KEY` with a long random value.
+6. Redeploy after connecting the database and adding the environment variables.
 
-The included `vercel.json` routes web requests to `app.py`.
-
-> **Database note:** This project uses SQLite for a simple local academic demo. Vercel serverless deployments have ephemeral filesystems, so database changes may be reset during redeployment or cold starts. For permanent production data, replace SQLite with a hosted database such as Vercel Postgres or another managed database.
+The included `vercel.json` routes web requests to `app.py`. The bundled `students.db` is used only for local development; records in it are not copied automatically to PostgreSQL.
