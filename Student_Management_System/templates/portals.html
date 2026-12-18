@@ -14,13 +14,13 @@
       <p class="eyebrow">CAMPUS ADMINISTRATION</p>
       <h2>Admin Login</h2>
       <p>Manage student records, classes, attendance and results.</p>
-      <form class="portal-login-form" method="post" action="{{ url_for('auth.login', role='admin') }}">
+      <form class="portal-login-form" method="post" action="{{ url_for('auth.login') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="admin-username">Username</label><input id="admin-username" name="username" autocomplete="username" placeholder="Enter admin username" required>
         <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
         <button class="btn full" type="submit">Sign in as Admin</button>
       </form>
-      <a class="btn full mobile-portal-link" href="{{ url_for('auth.login', role='admin') }}">Continue as Admin</a>
+      <a class="btn full mobile-portal-link" href="{{ url_for('auth.login') }}">Continue as Admin</a>
     </article>
     <article class="portal-card teacher-portal">
       <span class="portal-icon" aria-hidden="true">▤</span>
