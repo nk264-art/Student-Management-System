@@ -153,6 +153,19 @@ class Subject(db.Model):
     teacher = db.relationship("Teacher")
 
 
+class TeacherClassAssignment(db.Model):
+    __tablename__ = "teacher_class_assignments"
+    __table_args__ = (db.UniqueConstraint("teacher_id", "subject_id", "class_section_id", name="uq_teacher_subject_section"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("teachers.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject_id = db.Column(db.Integer, db.ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False, index=True)
+    class_section_id = db.Column(db.Integer, db.ForeignKey("class_sections.id", ondelete="CASCADE"), nullable=False, index=True)
+    teacher = db.relationship("Teacher")
+    subject = db.relationship("Subject")
+    class_section = db.relationship("ClassSection")
+
+
 class AttendanceRecord(db.Model):
     __tablename__ = "attendance_records"
     __table_args__ = (
@@ -319,6 +332,17 @@ class AssignmentSubmission(db.Model):
     student = db.relationship("Student")
 
 
+class AssignmentAttachment(db.Model):
+    __tablename__ = "assignment_attachments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    assignment_id = db.Column(db.Integer, db.ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    file_key = db.Column(db.String(80), nullable=False)
+    original_name = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    assignment = db.relationship("Assignment")
+
+
 class TimetableEntry(db.Model):
     __tablename__ = "timetable_entries"
     __table_args__ = (db.CheckConstraint("weekday BETWEEN 0 AND 6", name="ck_timetable_weekday"),)
@@ -400,6 +424,54 @@ class Notification(db.Model):
     body = db.Column(db.Text, nullable=False)
     read_at = db.Column(db.DateTime(timezone=True), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    user = db.relationship("User")
+
+
+class GatewayOrder(db.Model):
+    __tablename__ = "gateway_orders"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.String(80), nullable=False, unique=True, index=True)
+    payment_id = db.Column(db.String(80), nullable=True, unique=True, index=True)
+    student_fee_id = db.Column(db.Integer, db.ForeignKey("student_fees.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    amount_paise = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(16), nullable=False, default="created")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    paid_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    student_fee = db.relationship("StudentFee")
+    user = db.relationship("User")
+
+
+class GatewayWebhookEvent(db.Model):
+    __tablename__ = "gateway_webhook_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.String(120), nullable=False, unique=True, index=True)
+    event_type = db.Column(db.String(80), nullable=False)
+    received_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WebPushSubscription(db.Model):
+    __tablename__ = "web_push_subscriptions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    endpoint = db.Column(db.Text, nullable=False, unique=True)
+    p256dh = db.Column(db.String(255), nullable=False)
+    auth = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    user = db.relationship("User")
+
+
+class PasswordResetToken(db.Model):
+    __tablename__ = "password_reset_tokens"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    used_at = db.Column(db.DateTime(timezone=True), nullable=True)
     user = db.relationship("User")
 
 

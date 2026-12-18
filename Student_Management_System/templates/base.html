@@ -52,6 +52,8 @@
         <a href="{{ url_for('student.leave') }}">Leave</a>
         <a href="{{ url_for('student.library') }}">Library</a>
       {% endif %}
+      <a href="{{ url_for('notifications.inbox') }}">Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</a>
+      {% if vapid_public_key %}<button class="nav-push-button" type="button" data-vapid-key="{{ vapid_public_key }}">Enable browser alerts</button>{% endif %}
       <a href="{{ url_for('auth.change_password') }}">Password</a>
       <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -72,5 +74,7 @@
   </main>
   <footer>Student Management System · College Portal</footer>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

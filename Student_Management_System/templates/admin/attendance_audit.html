@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Attendance Correction History | SMS{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">ADMIN AUDIT</p><h1>Attendance correction history</h1><p class="muted">The latest 250 attendance status changes.</p></div><a class="btn secondary" href="{{ url_for('admin.attendance') }}">Back to attendance</a></div>
+<div class="page-heading"><div><p class="eyebrow">ADMIN AUDIT</p><h1>Attendance correction history</h1><p class="muted">Attendance status changes with the reason and account that made each correction.</p></div><a class="btn secondary" href="{{ url_for('admin.attendance') }}">Back to attendance</a></div>
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Changed</th><th>Student</th><th>Date</th><th>Subject</th><th>Change</th><th>Reason</th><th>Changed by</th></tr></thead><tbody>
 {% for item in entries %}<tr><td>{{ item.changed_at.strftime('%d %b %Y, %H:%M') }}</td><td>{{ item.attendance.student.roll_no }} — {{ item.attendance.student.name }}</td><td>{{ item.attendance.attendance_date.isoformat() }}</td><td>{{ item.attendance.subject.name if item.attendance.subject else 'General' }}</td><td>{{ item.previous_status }} → {{ item.new_status }}</td><td>{{ item.reason }}</td><td>{{ item.changed_by.username if item.changed_by else 'Unavailable' }}</td></tr>
 {% else %}<tr><td colspan="7" class="empty">No attendance corrections have been recorded.</td></tr>{% endfor %}
 </tbody></table></div></section>
+{% if pagination.pages > 1 %}<div class="pagination-bar"><span>Page {{ pagination.page }} of {{ pagination.pages }} · {{ pagination.total }} changes</span><div>{% if pagination.has_prev %}<a class="btn secondary" href="{{ url_for('admin.attendance_audit', page=pagination.prev_num) }}">Previous</a>{% endif %}{% if pagination.has_next %}<a class="btn secondary" href="{{ url_for('admin.attendance_audit', page=pagination.next_num) }}">Next</a>{% endif %}</div></div>{% endif %}
 {% endblock %}

@@ -1,18 +1,18 @@
 # College Student Management System
 
-A Flask application with separate administrator, teacher, and student portals. It keeps the original student, attendance, and result tables, and adds a SQLAlchemy data model for college administration modules.
+A Flask application with separate administrator, teacher, and student portals. It preserves the original student, attendance, and result tables while adding related college-management modules.
 
-## Current modules
+## Implemented modules
 
-- Role-based authentication, password hashing, CSRF protection, account password changes, and role checks
-- Student records, profile details, optional student portal account, and search/filtering
-- Teacher accounts, departments, courses, class sections, and subjects
-- Attendance marking and duplicate prevention, correction audit history, personal/monthly student attendance, and CSV export
-- Fee structures, student fee assignment, manually recorded payments, and printable receipts
-- Examinations, marks, result publishing, and student result views
-- Teacher assignments and text submissions, timetable, notices, leave requests, library issues/returns, and reports
-- Responsive admin, teacher, and student pages; desktop shows all three sign-in forms side by side, while phones use a separate role chooser and mobile sign-in page
-- Student search, department/course/class/semester/status filters, and paginated student lists
+- **Accounts and security:** role-specific sign-in, password hashing, CSRF protection, account password changes, email-based one-time password reset links, protected sessions, and role checks.
+- **Administration:** paginated student directory with search and filters; student profile/photo management; teacher accounts; departments; courses; class sections; subject assignments scoped to a teacher and class section; attendance correction audit; fee structures and ledgers; examinations and result publication; library books and issues; notices; leave review; timetable; and downloadable CSV reports.
+- **Teacher portal:** assigned classes and students; attendance marking and audited corrections; assignment posting with optional files; submission review and downloads; marks; timetable; and leave requests.
+- **Student portal:** profile and private photo; attendance history, monthly percentage, shortage alert and personal CSV download; assignments and file submissions; timetable; results and PDF marksheet; fee ledger, verified payments and receipts; notices; leave; and library.
+- **Dashboards:** admission and department charts, attendance and fee summaries, role-specific dashboards, recent records, and quick links.
+- **Notifications:** in-app inbox, notice/result/fee/assignment/leave updates, daily due-fee, assignment and exam reminders, optional email delivery, and optional browser push notifications.
+- **File storage:** photos are validated, resized and re-encoded; assignment files allow PDF, DOCX and UTF-8 TXT. Downloads are authenticated and scoped to the relevant student or teacher.
+- **Online fees:** optional Razorpay checkout creates orders on the server and records a payment only after signature and captured-payment verification. Signed, deduplicated `payment.captured` webhooks provide a second confirmation path.
+- **Pagination:** student, attendance, audit, fee-ledger and notification lists are paginated.
 
 ## Run locally in VS Code
 
@@ -28,67 +28,83 @@ Use Python 3.10 or newer.
 
    On macOS/Linux use `python3 -m venv .venv` and `source .venv/bin/activate`.
 
-3. Install packages:
+3. Install dependencies:
 
    ```bash
    python -m pip install -r requirements.txt
    ```
 
-4. Copy `.env.example` to `.env`. Set a long random `SECRET_KEY`; for local SQLite, leave `DATABASE_URL` blank. The checked-in `students.db` remains the local database.
+4. Copy `.env.example` to `.env`. Set a long random `SECRET_KEY`; leave `DATABASE_URL` blank to use the existing local `students.db` SQLite database.
 5. Start the app:
 
    ```bash
    python app.py
    ```
 
-6. Open `http://127.0.0.1:5000/portals` and select a portal.
+6. Open `http://127.0.0.1:5000/portals` and choose a portal.
 
-On first run the app creates missing tables and roles. Existing local student, attendance, and result rows are preserved. Legacy attendance rows are copied into the new subject-aware attendance table; the old `attendance` table is retained.
+Normal startup creates missing tables additively, seeds role records, and copies legacy attendance rows into the newer subject-aware attendance table. It does not drop or rewrite the original student, attendance or result tables. Local uploaded files are stored privately under `instance/private_uploads`, outside the public static directory.
 
 ## Create accounts
 
-Create the first local admin from the project directory:
+Create the first administrator from the project directory:
 
 ```bash
 flask --app app create-admin
 ```
 
-The command prompts for a username and a password of at least 12 characters. Admins can add teacher accounts from **Teachers** and can optionally create a student portal account while adding a student. A student account signs in with the roll number and its assigned password. Teacher accounts sign in with the username created for that teacher.
+The command prompts for a username and a password of at least 12 characters. Admins can add teacher accounts from **Teachers** and can optionally create a student portal account while adding a student. Student sign-in uses the roll number; teacher sign-in uses the employee ID or username.
 
-There are no demo credentials or hard-coded passwords. If no admin account exists, the login page will not accept a guessed default password.
+There are no demo credentials or hard-coded passwords. Configure SMTP for account recovery email. Without SMTP, password-reset requests still show the same privacy-preserving response, but no email can be delivered.
 
 ## Database and migrations
 
-- Local development defaults to the existing `students.db` SQLite database.
-- Production should use PostgreSQL. Configure `DATABASE_URL` with a PostgreSQL connection string. `postgres://` and `postgresql://` strings are normalized to the psycopg driver.
-- `flask db upgrade` applies the included non-destructive baseline. It creates ORM tables if missing and intentionally does not drop or rewrite legacy tables. Subsequent schema changes can be created with `flask db migrate -m "describe change"`, reviewed, and applied with `flask db upgrade`.
-- For normal startup, schema creation is additive and legacy attendance copy is automatic. To run Alembic commands without startup schema creation, set `AUTO_CREATE_SCHEMA=0` for that command.
+- Local development defaults to the existing SQLite database.
+- Production should use PostgreSQL. Set `DATABASE_URL` to its connection string; `postgres://` and `postgresql://` URLs are normalized to the psycopg driver.
+- Apply migrations with `flask --app app db upgrade`. The included migrations create missing tables and preserve existing records. New integration tables cover class assignments, attachments, gateway orders/events, reset tokens and browser-push subscriptions.
+- The SQLite file is not copied to PostgreSQL automatically. Export and migrate existing records separately before changing the production database URL.
 
-The SQLite file is not copied to PostgreSQL automatically. Export and migrate existing records separately before switching a production deployment to a new database.
+## Optional integrations
+
+These integrations are inactive until configured. The application does not report an email, push delivery, file upload, or payment as successful when the corresponding service is unavailable.
+
+### Private file storage
+
+Local development uses a private directory. Vercel disables uploads unless `UPLOADS_S3_BUCKET` is configured. Create a **private** S3 or S3-compatible bucket and provide its bucket name, region, and credentials through the hosting provider's secret environment variables. For an S3-compatible provider, set `AWS_ENDPOINT_URL`. Keep public bucket access disabled; downloads use short-lived signed URLs after the app checks the user's access.
+
+### Email and password recovery
+
+Set `SMTP_HOST`, `SMTP_PORT` (normally 587), `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM`. Password reset links expire after 60 minutes and can be used once. The SMTP provider must allow outbound mail from the hosting environment.
+
+### Razorpay payments
+
+Create Razorpay API keys and set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Register `https://your-domain/api/razorpay/webhook` in Razorpay for the `payment.captured` event and set the independent `RAZORPAY_WEBHOOK_SECRET`. Test with Razorpay test credentials before enabling live keys. The browser callback alone cannot create a payment record: the app verifies its HMAC signature and asks Razorpay's Payments API for a captured INR payment matching the stored order and amount. Configure automatic capture in the Razorpay account for successful online checkout.
+
+### Browser push and reminders
+
+Generate a VAPID key pair in a private working directory with `vapid --gen`, then display its public application server key with `vapid --applicationServerKey`. Store the public value in `VAPID_PUBLIC_KEY` and the PEM contents of `private_key.pem` in `VAPID_PRIVATE_KEY`; never commit that private key. Also set `VAPID_SUBJECT`. Users must choose **Enable browser alerts** in a supported browser over HTTPS. Set a long random `CRON_SECRET` in the hosting environment. The included Vercel daily job calls `/api/daily-reminders` at 08:00 UTC and requires `Authorization: Bearer $CRON_SECRET`. The same endpoint can be scheduled by another host. In-app notifications work without push keys; SMTP email reminders require the SMTP settings above.
 
 ## Vercel deployment
 
-The included `vercel.json` routes requests to the Flask app in `app.py`. In the Vercel project, set the root directory to `Student_Management_System` if this folder is nested in the Git repository. Connect a managed PostgreSQL provider and configure these Production environment variables before using the live portal:
+The included `vercel.json` routes requests to `app.py` and schedules the daily reminder endpoint. Set the Vercel project root directory to `Student_Management_System` if this folder is nested in the repository.
+
+Configure these Production environment variables before using the portal:
 
 - `DATABASE_URL`: managed PostgreSQL connection string
-- `SECRET_KEY`: a stable, randomly generated secret
-- `INITIAL_ADMIN_USERNAME` and `INITIAL_ADMIN_PASSWORD`: set temporarily to create the first admin on startup; use a password of at least 12 characters
+- `SECRET_KEY`: stable, randomly generated secret
+- `INITIAL_ADMIN_USERNAME` and `INITIAL_ADMIN_PASSWORD`: set temporarily to provision the first administrator; use a password of at least 12 characters
+- `UPLOADS_S3_BUCKET`, `AWS_REGION`, and storage credentials for persistent uploads
+- `CRON_SECRET` for the scheduled reminder route
+- Optional Razorpay, SMTP and VAPID values described above
 
-After the admin account is created, remove both initial-admin variables and redeploy. Do not put real credentials in Git. Vercel's local filesystem is ephemeral; if PostgreSQL is not configured, records use temporary storage and may disappear across instances or restarts.
+After the first administrator is created, remove both initial-admin variables and redeploy. Do not put real credentials in Git. Vercel's local filesystem is temporary; without PostgreSQL, records may disappear across instances or restarts. Photo and assignment uploads remain disabled on Vercel until private object storage is configured.
 
 ## Tests
 
-Run the automated route, role-scope, attendance, fee, exam publication, and legacy database preservation tests with:
+Run the automated route, permission, data-scope, upload, password-reset, payment-verification, webhook, notification, report, and legacy-data tests with:
 
 ```bash
 python -B -m unittest discover -s tests -v
 ```
 
-## Current limitations
-
-- No online payment gateway is configured; fee payments are only recorded after an offline payment is verified.
-- Photo uploads and file-based assignment uploads are not enabled; student details and text submissions work.
-- No password reset email, PDF marksheet generator, chart library, push notification delivery, or automatic scheduled reminders are configured.
-- Reports currently include attendance CSV export and on-page student/fee summaries; broader downloadable report formats and student-side attendance downloads can be added.
-- Dashboards use summary cards and lists; student growth/departments charts and notifications for pending tasks are not configured. Student lists are paginated, while other large tables currently use fixed result limits.
-- Teacher authorization is based on assigned subjects and their course/semester. Class-specific subject assignment is not yet modeled.
+External email, browser-push, S3 and Razorpay services are not contacted by the test suite; provider calls are mocked. Configure and test those integrations with their sandbox credentials in the target hosting environment before relying on them.

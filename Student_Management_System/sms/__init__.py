@@ -45,7 +45,24 @@ def create_app(test_config=None):
         REMEMBER_COOKIE_HTTPONLY=True,
         REMEMBER_COOKIE_SECURE=bool(os.getenv("VERCEL")),
         MAX_CONTENT_LENGTH=8 * 1024 * 1024,
-        UPLOAD_FOLDER=str(PROJECT_ROOT / "static" / "uploads"),
+        PRIVATE_UPLOAD_FOLDER=str(PROJECT_ROOT / "instance" / "private_uploads"),
+        UPLOADS_S3_BUCKET=os.getenv("UPLOADS_S3_BUCKET", ""),
+        AWS_REGION=os.getenv("AWS_REGION", ""),
+        AWS_ENDPOINT_URL=os.getenv("AWS_ENDPOINT_URL", ""),
+        UPLOADS_LOCAL_ON_VERCEL=False,
+        RAZORPAY_KEY_ID=os.getenv("RAZORPAY_KEY_ID", ""),
+        RAZORPAY_KEY_SECRET=os.getenv("RAZORPAY_KEY_SECRET", ""),
+        RAZORPAY_WEBHOOK_SECRET=os.getenv("RAZORPAY_WEBHOOK_SECRET", ""),
+        SMTP_HOST=os.getenv("SMTP_HOST", ""),
+        SMTP_PORT=os.getenv("SMTP_PORT", "587"),
+        SMTP_USER=os.getenv("SMTP_USER", ""),
+        SMTP_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
+        SMTP_TIMEOUT=os.getenv("SMTP_TIMEOUT", "10"),
+        MAIL_FROM=os.getenv("MAIL_FROM", ""),
+        CRON_SECRET=os.getenv("CRON_SECRET", ""),
+        VAPID_PUBLIC_KEY=os.getenv("VAPID_PUBLIC_KEY", ""),
+        VAPID_PRIVATE_KEY=os.getenv("VAPID_PRIVATE_KEY", ""),
+        VAPID_SUBJECT=os.getenv("VAPID_SUBJECT", ""),
         WTF_CSRF_TIME_LIMIT=3600,
     )
     if test_config:
@@ -71,6 +88,8 @@ def create_app(test_config=None):
     from .admin import admin_bp
     from .teacher import teacher_bp
     from .student import student_bp
+    from .gateway import gateway_bp
+    from .notifications import notifications_bp
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -83,6 +102,16 @@ def create_app(test_config=None):
     app.register_blueprint(admin_bp)
     app.register_blueprint(teacher_bp)
     app.register_blueprint(student_bp)
+    app.register_blueprint(notifications_bp)
+    app.register_blueprint(gateway_bp)
+
+    @app.context_processor
+    def notification_context():
+        public_key = app.config.get("VAPID_PUBLIC_KEY", "") if app.config.get("VAPID_PRIVATE_KEY") else ""
+        if not current_user.is_authenticated:
+            return {"unread_notification_count": 0, "vapid_public_key": public_key}
+        unread = models.Notification.query.filter_by(user_id=current_user.id, read_at=None).count()
+        return {"unread_notification_count": unread, "vapid_public_key": public_key}
 
     @app.route("/")
     def index():

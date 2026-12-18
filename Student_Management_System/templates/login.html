@@ -27,6 +27,7 @@
       <input id="password" name="password" type="password" required placeholder="Enter password" autocomplete="current-password">
       <button class="btn full" type="submit">Sign in to {{ login_role|title }} Portal</button>
     </form>
+    <p class="hint"><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a></p>
     <p class="hint"><a href="{{ url_for('auth.portals') }}">Choose another portal</a></p>
   </section>
 </div>

@@ -1,25 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Admin Dashboard | SMS{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <div><p class="eyebrow">ADMINISTRATION</p><h1>Campus overview</h1><p class="muted">Welcome, {{ current_user.username }}. Here is today's institute snapshot.</p></div>
-  <a class="btn" href="{{ url_for('admin.add_student') }}">+ Add Student</a>
-</div>
-<div class="stats dashboard-stats">
-  <div class="stat-card"><span>Total Students</span><strong>{{ total }}</strong><small>Registered records</small></div>
-  <div class="stat-card"><span>Total Teachers</span><strong>{{ teacher_count }}</strong><small>Staff accounts</small></div>
-  <div class="stat-card"><span>Total Courses</span><strong>{{ course_count }}</strong><small>Academic programs</small></div>
-  <div class="stat-card"><span>Departments</span><strong>{{ department_count }}</strong><small>Institute units</small></div>
-  <div class="stat-card"><span>Today's Attendance</span><strong>{{ attendance_today }}</strong><small>Marked entries</small></div>
-  <div class="stat-card"><span>Fees Collected</span><strong>₹{{ "%.2f"|format(paid_total) }}</strong><small>Recorded payments</small></div>
-</div>
+<div class="page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Campus overview</h1><p class="muted">Welcome, {{ current_user.username }}. Here is today's institute snapshot.</p></div><a class="btn" href="{{ url_for('admin.add_student') }}">+ Add Student</a></div>
+<div class="stats dashboard-stats"><div class="stat-card"><span>Total Students</span><strong>{{ total }}</strong><small>Registered records</small></div><div class="stat-card"><span>Total Teachers</span><strong>{{ teacher_count }}</strong><small>Staff accounts</small></div><div class="stat-card"><span>Total Courses</span><strong>{{ course_count }}</strong><small>Academic programs</small></div><div class="stat-card"><span>Departments</span><strong>{{ department_count }}</strong><small>Institute units</small></div><div class="stat-card"><span>Today's Attendance</span><strong>{{ attendance_today }}</strong><small>Marked entries</small></div><div class="stat-card"><span>Fees Collected</span><strong>₹{{ "%.2f"|format(paid_total) }}</strong><small>Recorded payments</small></div></div>
 <div class="dashboard-columns">
-  <section class="panel">
-    <div class="panel-head"><h2>Recently Added Students</h2><a href="{{ url_for('admin.students') }}">View all →</a></div>
-    {% if recent %}<div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Name</th><th>Course</th><th>Semester</th></tr></thead><tbody>
-    {% for s in recent %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.course or '—' }}</td><td>{{ s.semester or '—' }}</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<p class="empty">No student records yet.</p>{% endif %}
-  </section>
-  <section class="panel"><h2>Attendance snapshot</h2><div class="mini-metrics"><div><span>Present</span><strong>{{ present }}</strong></div><div><span>Absent</span><strong>{{ absent }}</strong></div><div><span>Pending fees</span><strong>₹{{ "%.2f"|format(pending_total) }}</strong></div></div><a class="text-link" href="{{ url_for('admin.attendance') }}">Open attendance →</a></section>
+  <section class="panel"><h2>Student admissions · last six months</h2>{% set growth_max = growth|map(attribute='count')|max if growth else 0 %}<div class="bar-chart" role="img" aria-label="Monthly student admissions for the last six months">{% for point in growth %}<div class="bar-chart-column"><strong>{{ point.count }}</strong><div class="bar-chart-track"><span style="height: {{ (100 * point.count / (growth_max if growth_max else 1))|int }}%"></span></div><small>{{ point.label }}</small></div>{% endfor %}</div><p class="muted chart-caption">Counts use admission dates recorded in student profiles.</p></section>
+  <section class="panel"><h2>Students by department</h2>{% set dept_max = departments_chart|map(attribute='count')|max if departments_chart else 0 %}<div class="department-chart" role="img" aria-label="Student records grouped by department">{% for item in departments_chart %}<div><span>{{ item.label }}</span><span class="department-bar"><i style="width: {{ (100 * item.count / (dept_max if dept_max else 1))|int }}%"></i></span><strong>{{ item.count }}</strong></div>{% else %}<p class="empty">Add department links to student profiles to see this chart.</p>{% endfor %}</div></section>
 </div>
+<div class="dashboard-columns"><section class="panel"><div class="panel-head"><h2>Recently Added Students</h2><a href="{{ url_for('admin.students') }}">View all →</a></div>{% if recent %}<div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Name</th><th>Course</th><th>Semester</th></tr></thead><tbody>{% for s in recent %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.course or '—' }}</td><td>{{ s.semester or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No student records yet.</p>{% endif %}</section><section class="panel"><h2>Attendance and fees</h2><div class="mini-metrics"><div><span>Present</span><strong>{{ present }}</strong></div><div><span>Absent</span><strong>{{ absent }}</strong></div><div><span>Pending fees</span><strong>₹{{ "%.2f"|format(pending_total) }}</strong></div></div><a class="text-link" href="{{ url_for('admin.attendance') }}">Open attendance →</a></section></div>
 {% endblock %}

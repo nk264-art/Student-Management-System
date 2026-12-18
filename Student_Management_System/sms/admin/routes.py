@@ -3,7 +3,7 @@ import io
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
-from flask import abort, flash, redirect, render_template, request, send_file, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -13,6 +13,7 @@ from ..models import (
     AttendanceAudit,
     AttendanceRecord,
     Assignment,
+    AssignmentAttachment,
     AssignmentSubmission,
     AuditLog,
     Book,
@@ -26,6 +27,7 @@ from ..models import (
     LeaveRequest,
     LegacyResult,
     Notice,
+    Notification,
     Payment,
     Role,
     Student,
@@ -33,10 +35,12 @@ from ..models import (
     StudentProfile,
     Subject,
     Teacher,
+    TeacherClassAssignment,
     TimetableEntry,
     User,
 )
 from ..permissions import roles_required
+from ..services import download_private_file, save_assignment_file, save_student_photo
 from . import admin_bp
 
 
@@ -61,6 +65,29 @@ def _role(name):
     return role
 
 
+def _send_notification(user_id, title, body):
+    try:
+        from ..notifications import create_notification
+
+        create_notification(user_id, title, body)
+    except Exception:
+        current_app.logger.exception("Could not create notification for user %s", user_id)
+
+
+def _notify_student_ids(student_ids, title, body):
+    if not student_ids:
+        return
+    user_ids = StudentProfile.query.filter(StudentProfile.student_id.in_(student_ids), StudentProfile.user_id.is_not(None)).with_entities(StudentProfile.user_id).all()
+    for (user_id,) in user_ids:
+        _send_notification(user_id, title, body)
+
+
+def _notify_roles(role_names, title, body):
+    users = User.query.join(User.roles).filter(Role.name.in_(role_names), User.is_active.is_(True)).distinct().all()
+    for user in users:
+        _send_notification(user.id, title, body)
+
+
 def _student_form(student=None):
     return render_template(
         "student_form.html",
@@ -79,6 +106,24 @@ def dashboard():
     fee_rows = StudentFee.query.all()
     pending_total = sum((max(Decimal("0"), fee.amount_due - fee.amount_paid) for fee in fee_rows), Decimal("0"))
     recent = Student.query.order_by(Student.id.desc()).limit(5).all()
+    current_month = date.today().replace(day=1)
+    months = []
+    for offset in range(5, -1, -1):
+        index = current_month.year * 12 + current_month.month - 1 - offset
+        year, month = divmod(index, 12)
+        months.append(date(year, month + 1, 1))
+    month_counts = {month: 0 for month in months}
+    for (admission_date,) in db.session.query(StudentProfile.admission_date).filter(StudentProfile.admission_date >= months[0]).all():
+        if admission_date and admission_date.replace(day=1) in month_counts:
+            month_counts[admission_date.replace(day=1)] += 1
+    growth = [{"label": month.strftime("%b"), "count": month_counts[month]} for month in months]
+    department_rows = db.session.query(Department.name, func.count(StudentProfile.student_id)).join(
+        StudentProfile, StudentProfile.department_id == Department.id
+    ).group_by(Department.id, Department.name).order_by(func.count(StudentProfile.student_id).desc()).limit(6).all()
+    departments_chart = [{"label": name, "count": count} for name, count in department_rows]
+    unassigned_count = StudentProfile.query.filter(StudentProfile.department_id.is_(None)).count()
+    if unassigned_count:
+        departments_chart.append({"label": "Unassigned", "count": unassigned_count})
     return render_template(
         "dashboard.html",
         total=Student.query.count(),
@@ -91,6 +136,8 @@ def dashboard():
         paid_total=paid_total,
         pending_total=pending_total,
         recent=recent,
+        growth=growth,
+        departments_chart=departments_chart,
     )
 
 
@@ -190,11 +237,17 @@ def add_student():
                     db.session.add(account)
                     db.session.flush()
                     profile.user_id = account.id
+                photo_upload = request.files.get("photo")
+                if photo_upload and photo_upload.filename:
+                    profile.photo_filename = save_student_photo(photo_upload)
                 student.profile = profile
                 _audit("create", "student", student.id, f"Created student {roll_no}")
                 db.session.commit()
                 flash("Student saved successfully.", "success")
                 return redirect(url_for("admin.students"))
+            except (ValueError, RuntimeError) as exc:
+                db.session.rollback()
+                flash(str(exc), "danger")
             except IntegrityError:
                 db.session.rollback()
                 flash("That roll number or account already exists.", "danger")
@@ -244,6 +297,9 @@ def edit_student(student_id):
                 student.profile.guardian_phone = request.form.get("guardian_phone", "").strip() or None
                 student.profile.address = request.form.get("address", "").strip() or None
                 student.profile.status = request.form.get("status", "Active")
+                photo_upload = request.files.get("photo")
+                if photo_upload and photo_upload.filename:
+                    student.profile.photo_filename = save_student_photo(photo_upload)
                 if student.profile.user:
                     student.profile.user.is_active = student.profile.status == "Active"
                 elif password:
@@ -271,6 +327,9 @@ def edit_student(student_id):
                 db.session.commit()
                 flash("Student details updated.", "success")
                 return redirect(url_for("admin.students"))
+            except (ValueError, RuntimeError) as exc:
+                db.session.rollback()
+                flash(str(exc), "danger")
             except IntegrityError:
                 db.session.rollback()
                 flash("That roll number or email is already in use.", "danger")
@@ -292,6 +351,16 @@ def delete_student(student_id):
     db.session.commit()
     flash("Student record deleted.", "info")
     return redirect(url_for("admin.students"))
+
+
+@admin_bp.route("/students/<int:student_id>/photo")
+@roles_required("admin")
+def student_photo(student_id):
+    student = db.get_or_404(Student, student_id)
+    if not student.profile or not student.profile.photo_filename:
+        abort(404)
+    result = download_private_file(student.profile.photo_filename, "student-photo.jpg", "image/jpeg", as_attachment=False)
+    return result if result else ("", 404)
 
 
 @admin_bp.route("/teachers", methods=["GET", "POST"])
@@ -444,6 +513,25 @@ def classes():
 @roles_required("admin")
 def subjects():
     if request.method == "POST":
+        if request.form.get("action") == "assign_class":
+            subject = db.session.get(Subject, request.form.get("subject_id", type=int))
+            teacher = db.session.get(Teacher, request.form.get("teacher_id", type=int))
+            class_section = db.session.get(ClassSection, request.form.get("class_section_id", type=int))
+            if not subject or not teacher or not class_section or class_section.course_id != subject.course_id or class_section.semester != subject.semester:
+                flash("Choose a valid teacher, subject and matching course section.", "danger")
+            elif subject.teacher_id not in {None, teacher.id}:
+                flash("Choose the teacher already assigned to this subject, or update its subject assignment first.", "danger")
+            else:
+                subject.teacher_id = teacher.id
+                db.session.add(TeacherClassAssignment(teacher_id=teacher.id, subject_id=subject.id, class_section_id=class_section.id))
+                try:
+                    db.session.commit()
+                    flash("Teacher assigned to that class section.", "success")
+                    return redirect(url_for("admin.subjects"))
+                except IntegrityError:
+                    db.session.rollback()
+                    flash("That teacher already has this subject section.", "info")
+            return redirect(url_for("admin.subjects"))
         code = request.form.get("code", "").strip().upper()
         name = request.form.get("name", "").strip()
         course_id = request.form.get("course_id", type=int)
@@ -460,7 +548,7 @@ def subjects():
             except IntegrityError:
                 db.session.rollback()
                 flash("That subject code already exists for this course and semester.", "danger")
-    return render_template("subjects.html", subjects=Subject.query.order_by(Subject.name).all(), courses=Course.query.order_by(Course.name).all(), teachers=Teacher.query.filter_by(is_active=True).order_by(Teacher.name).all())
+    return render_template("subjects.html", subjects=Subject.query.order_by(Subject.name).all(), courses=Course.query.order_by(Course.name).all(), teachers=Teacher.query.filter_by(is_active=True).order_by(Teacher.name).all(), classes=ClassSection.query.order_by(ClassSection.course_id, ClassSection.semester, ClassSection.section).all(), teacher_class_assignments=TeacherClassAssignment.query.order_by(TeacherClassAssignment.id.desc()).all())
 
 
 @admin_bp.route("/attendance", methods=["GET", "POST"])
@@ -488,8 +576,8 @@ def attendance():
             db.session.commit()
             flash("Attendance saved.", "success")
             return redirect(url_for("admin.attendance"))
-    rows = AttendanceRecord.query.order_by(AttendanceRecord.attendance_date.desc(), AttendanceRecord.id.desc()).limit(250).all()
-    return render_template("attendance.html", students=Student.query.order_by(Student.name).all(), subjects=Subject.query.order_by(Subject.name).all(), records=rows, today=date.today().isoformat())
+    pagination = AttendanceRecord.query.order_by(AttendanceRecord.attendance_date.desc(), AttendanceRecord.id.desc()).paginate(page=max(1, request.args.get("page", 1, type=int) or 1), per_page=50, error_out=False)
+    return render_template("attendance.html", students=Student.query.order_by(Student.name).all(), subjects=Subject.query.order_by(Subject.name).all(), records=pagination.items, pagination=pagination, today=date.today().isoformat())
 
 
 @admin_bp.route("/attendance/<int:attendance_id>/correct", methods=["POST"])
@@ -512,8 +600,8 @@ def correct_attendance(attendance_id):
 @admin_bp.route("/attendance/audit")
 @roles_required("admin")
 def attendance_audit():
-    entries = AttendanceAudit.query.order_by(AttendanceAudit.changed_at.desc()).limit(250).all()
-    return render_template("admin/attendance_audit.html", entries=entries)
+    pagination = AttendanceAudit.query.order_by(AttendanceAudit.changed_at.desc()).paginate(page=max(1, request.args.get("page", 1, type=int) or 1), per_page=50, error_out=False)
+    return render_template("admin/attendance_audit.html", entries=pagination.items, pagination=pagination)
 
 
 @admin_bp.route("/results", methods=["GET", "POST"])
@@ -581,7 +669,8 @@ def fees():
             db.session.commit()
             flash("Fee structure created. Assign it to students to add it to their ledger.", "success")
             return redirect(url_for("admin.fees"))
-    return render_template("admin/fees.html", structures=FeeStructure.query.order_by(FeeStructure.id.desc()).all(), fees=StudentFee.query.order_by(StudentFee.id.desc()).limit(200).all(), courses=Course.query.order_by(Course.name).all())
+    ledger_pagination = StudentFee.query.order_by(StudentFee.id.desc()).paginate(page=max(1, request.args.get("page", 1, type=int) or 1), per_page=50, error_out=False)
+    return render_template("admin/fees.html", structures=FeeStructure.query.order_by(FeeStructure.id.desc()).all(), fees=ledger_pagination.items, ledger_pagination=ledger_pagination, courses=Course.query.order_by(Course.name).all())
 
 
 @admin_bp.route("/fees/<int:fee_id>/assign", methods=["POST"])
@@ -595,12 +684,16 @@ def assign_fee(fee_id):
         query = query.filter(or_(Student.id.in_(profile_ids), Student.course == course.name if course else Student.id == -1))
     if structure.semester:
         query = query.filter(Student.semester == structure.semester)
+    target_students = query.all()
     assigned = 0
-    for student in query.all():
+    assigned_student_ids = []
+    for student in target_students:
         if not StudentFee.query.filter_by(student_id=student.id, fee_structure_id=structure.id).first():
             db.session.add(StudentFee(student_id=student.id, fee_structure_id=structure.id, amount_due=structure.amount))
             assigned += 1
+            assigned_student_ids.append(student.id)
     db.session.commit()
+    _notify_student_ids(assigned_student_ids, "New fee assigned", f"{structure.name} (₹{structure.amount}) has been added to your fee ledger.")
     flash(f"Fee assigned to {assigned} student(s).", "success")
     return redirect(url_for("admin.fees"))
 
@@ -694,6 +787,12 @@ def publish_exam(exam_id):
     exam = db.get_or_404(Examination, exam_id)
     exam.published = not exam.published
     db.session.commit()
+    if exam.published:
+        profiles = StudentProfile.query.join(ClassSection, StudentProfile.class_section_id == ClassSection.id).filter(
+            ClassSection.course_id == exam.subject.course_id,
+            ClassSection.semester == exam.subject.semester,
+        ).all()
+        _notify_student_ids([profile.student_id for profile in profiles], f"Results published: {exam.name}", f"Results for {exam.subject.name} are now available in your student portal.")
     flash("Results published." if exam.published else "Results hidden from student portals.", "success")
     return redirect(url_for("admin.exams"))
 
@@ -710,6 +809,8 @@ def notices():
         else:
             db.session.add(Notice(title=title, body=body, audience=audience, author_id=current_user.id))
             db.session.commit()
+            role_names = ["student", "teacher"] if audience == "all" else [audience]
+            _notify_roles(role_names, f"New notice: {title}", body[:500])
             flash("Notice published.", "success")
             return redirect(url_for("admin.notices"))
     return render_template("admin/notices.html", notices=Notice.query.order_by(Notice.created_at.desc()).all())
@@ -738,6 +839,12 @@ def leave_requests():
             item.reviewed_by_id = current_user.id
             item.reviewed_at = datetime.now().astimezone()
             db.session.commit()
+            if item.student_id:
+                profile = StudentProfile.query.filter_by(student_id=item.student_id).first()
+                if profile and profile.user_id:
+                    _send_notification(profile.user_id, f"Leave request {status.lower()}", f"Your leave request for {item.starts_on} to {item.ends_on} was {status.lower()}.")
+            elif item.teacher and item.teacher.user_id:
+                _send_notification(item.teacher.user_id, f"Leave request {status.lower()}", f"Your leave request for {item.starts_on} to {item.ends_on} was {status.lower()}.")
             flash(f"Leave request {status.lower()}.", "success")
             return redirect(url_for("admin.leave_requests"))
     requests = LeaveRequest.query.order_by(LeaveRequest.created_at.desc()).all()
@@ -766,6 +873,29 @@ def attendance_csv():
     for record in records:
         writer.writerow([record.attendance_date.isoformat(), record.student.roll_no, record.student.name, record.subject.name if record.subject else "General", record.status, record.marked_by.username if record.marked_by else ""])
     return send_file(io.BytesIO(output.getvalue().encode("utf-8-sig")), mimetype="text/csv", as_attachment=True, download_name="attendance-report.csv")
+
+
+@admin_bp.route("/reports/<report_type>.csv")
+@roles_required("admin")
+def report_csv(report_type):
+    output = io.StringIO()
+    writer = csv.writer(output)
+    if report_type == "students":
+        writer.writerow(["Roll number", "Name", "Email", "Phone", "Course", "Semester", "Section", "Department", "Status"])
+        for student in Student.query.order_by(Student.name).all():
+            profile = student.profile
+            writer.writerow([student.roll_no, student.name, student.email or "", student.phone or "", profile.course.name if profile and profile.course else student.course or "", profile.class_section.semester if profile and profile.class_section else student.semester or "", profile.class_section.section if profile and profile.class_section else "", profile.department.name if profile and profile.department else "", profile.status if profile else "Active"])
+    elif report_type == "fees":
+        writer.writerow(["Roll number", "Student", "Fee", "Due date", "Amount due", "Amount paid", "Balance", "Status"])
+        for fee in StudentFee.query.order_by(StudentFee.id).all():
+            writer.writerow([fee.student.roll_no, fee.student.name, fee.fee_structure.name, fee.fee_structure.due_date or "", fee.amount_due, fee.amount_paid, max(Decimal("0.00"), fee.amount_due - fee.amount_paid), fee.payment_status])
+    elif report_type == "results":
+        writer.writerow(["Roll number", "Student", "Exam", "Subject", "Exam date", "Marks", "Maximum", "Percent", "Grade", "Published"])
+        for result in ExamResult.query.join(Examination).order_by(Examination.exam_date, ExamResult.student_id).all():
+            writer.writerow([result.student.roll_no, result.student.name, result.exam.name, result.exam.subject.name, result.exam.exam_date, result.marks, result.exam.max_marks, f"{result.percentage:.1f}%", result.grade, result.exam.published])
+    else:
+        abort(404)
+    return send_file(io.BytesIO(output.getvalue().encode("utf-8-sig")), mimetype="text/csv", as_attachment=True, download_name=f"{report_type}-report.csv")
 
 
 @admin_bp.route("/library", methods=["GET", "POST"])

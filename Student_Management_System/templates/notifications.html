@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Notifications | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CAMPUS UPDATES</p><h1>Notifications</h1><p class="muted">Notices, reminders and account updates for your portal.</p></div></div>
+<section class="panel"><div class="notice-list">{% for item in pagination.items %}<article class="notification-item {% if not item.read_at %}notification-unread{% endif %}"><div><h2>{{ item.title }}</h2><p>{{ item.body }}</p><small class="muted">{{ item.created_at }}</small></div>{% if not item.read_at %}<form method="post" action="{{ url_for('notifications.mark_read', notification_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn secondary" type="submit">Mark read</button></form>{% endif %}</article>{% else %}<p class="empty">You have no notifications yet.</p>{% endfor %}</div>
+{% if pagination.pages > 1 %}<div class="pagination-bar"><span>Page {{ pagination.page }} of {{ pagination.pages }}</span><div>{% if pagination.has_prev %}<a class="btn secondary" href="{{ url_for('notifications.inbox', page=pagination.prev_num) }}">Previous</a>{% endif %}{% if pagination.has_next %}<a class="btn secondary" href="{{ url_for('notifications.inbox', page=pagination.next_num) }}">Next</a>{% endif %}</div></div>{% endif %}</section>
+{% endblock %}

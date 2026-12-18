@@ -2,5 +2,42 @@
 {% block title %}My Fees | SMS{% endblock %}
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>My fees</h1><p class="muted">Review assigned fees and recorded payments.</p></div></div>
-{% if profile %}<section class="panel"><h2>Fee ledger</h2><div class="table-wrap"><table><thead><tr><th>Fee</th><th>Due date</th><th>Amount due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Receipts</th></tr></thead><tbody>{% for fee in fees %}<tr><td>{{ fee.fee_structure.name }}</td><td>{{ fee.fee_structure.due_date or '—' }}</td><td>₹{{ "%.2f"|format(fee.amount_due) }}</td><td>₹{{ "%.2f"|format(fee.amount_paid) }}</td><td>₹{{ "%.2f"|format([0, fee.amount_due - fee.amount_paid]|max) }}</td><td><span class="status {{ fee.payment_status|lower }}">{{ fee.payment_status }}</span></td><td>{% for payment in fee.payments %}<a class="text-link" href="{{ url_for('student.payment_receipt', payment_id=payment.id) }}">#{{ payment.id }}</a> {% else %}—{% endfor %}</td></tr>{% else %}<tr><td colspan="7" class="empty">No fees have been assigned.</td></tr>{% endfor %}</tbody></table></div><p class="muted payment-note">Payments shown are records entered by the college. No online payment was taken on this page.</p></section>{% else %}<section class="panel"><p class="empty">Your student profile is not linked yet.</p></section>{% endif %}
+{% if profile %}<section class="panel"><h2>Fee ledger</h2><div class="table-wrap"><table><thead><tr><th>Fee</th><th>Due date</th><th>Amount due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Receipts</th><th>Payment</th></tr></thead><tbody>{% for fee in fees %}<tr><td>{{ fee.fee_structure.name }}</td><td>{{ fee.fee_structure.due_date or '—' }}</td><td>₹{{ "%.2f"|format(fee.amount_due) }}</td><td>₹{{ "%.2f"|format(fee.amount_paid) }}</td><td>₹{{ "%.2f"|format([0, fee.amount_due - fee.amount_paid]|max) }}</td><td><span class="status {{ fee.payment_status|lower }}">{{ fee.payment_status }}</span></td><td>{% for payment in fee.payments %}<a class="text-link" href="{{ url_for('student.payment_receipt', payment_id=payment.id) }}">#{{ payment.id }}</a> {% else %}—{% endfor %}</td><td>{% if online_payment_enabled and fee.payment_status != 'Paid' %}<button class="btn" type="button" data-checkout-url="{{ url_for('gateway.create_checkout', fee_id=fee.id) }}">Pay ₹{{ "%.2f"|format(fee.amount_due - fee.amount_paid) }}</button>{% else %}—{% endif %}</td></tr>{% else %}<tr><td colspan="8" class="empty">No fees have been assigned.</td></tr>{% endfor %}</tbody></table></div>{% if online_payment_enabled %}<p class="muted payment-note">Online payments are recorded after Razorpay confirms a captured payment on the server. Never close a pending checkout as paid.</p>{% else %}<p class="muted payment-note">Online payment is unavailable until the college configures Razorpay keys. Payments shown here are verified records entered by the college.</p>{% endif %}<p id="payment-status" class="muted" role="status" aria-live="polite"></p></section>{% else %}<section class="panel"><p class="empty">Your student profile is not linked yet.</p></section>{% endif %}
 {% endblock %}
+{% if online_payment_enabled %}{% block scripts %}<script src="https://checkout.razorpay.com/v1/checkout.js"></script><script>
+document.querySelectorAll('[data-checkout-url]').forEach((button) => button.addEventListener('click', async () => {
+  const status = document.getElementById('payment-status');
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  button.disabled = true;
+  status.textContent = 'Creating a secure payment order…';
+  try {
+    const orderResponse = await fetch(button.dataset.checkoutUrl, { method: 'POST', headers: { 'X-CSRFToken': csrf } });
+    const order = await orderResponse.json();
+    if (!orderResponse.ok) throw new Error(order.error || 'Could not start checkout.');
+    const checkout = new Razorpay({
+      key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
+      name: order.name, description: order.description,
+      handler: async (result) => {
+        try {
+          status.textContent = 'Verifying payment with the provider…';
+          const verifyResponse = await fetch('{{ url_for("gateway.verify_checkout") }}', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: JSON.stringify(result)
+          });
+          const verification = await verifyResponse.json();
+          if (!verifyResponse.ok) throw new Error(verification.error || 'Payment is awaiting server confirmation.');
+          status.textContent = 'Payment verified. Refreshing your fee ledger…';
+          window.location.reload();
+        } catch (error) {
+          button.disabled = false;
+          status.textContent = error.message || 'Payment is still awaiting confirmation.';
+        }
+      },
+      modal: { ondismiss: () => { button.disabled = false; status.textContent = 'Checkout closed. No payment was recorded.'; } }
+    });
+    checkout.open();
+  } catch (error) {
+    button.disabled = false;
+    status.textContent = error.message || 'Payment could not be verified.';
+  }
+}));
+</script>{% endblock %}{% endif %}

@@ -1,4 +1,5 @@
 .env
+instance/private_uploads/
 .venv/
 venv/
 venu/
