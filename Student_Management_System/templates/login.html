@@ -1,6 +1,82 @@
 {% extends "base.html" %}
 {% block title %}{{ login_role|title }} Login | SMS{% endblock %}
 {% block content %}
+{% if login_role == 'admin' %}
+<div class="admin-login-page">
+  <header class="admin-login-header">
+    <a class="admin-login-brand" href="{{ url_for('auth.portals') }}">
+      <span class="admin-login-brand-mark" aria-hidden="true">♟</span>
+      <span><strong>College Student Management System</strong><small>Manage students · Track performance · Simplify college administration</small></span>
+    </a>
+    <div class="admin-login-badges" aria-label="Portal features">
+      <span><b aria-hidden="true">✓</b><span>Secure<small>&amp; reliable</small></span></span>
+      <span><b aria-hidden="true">↗</b><span>Fast<small>performance</small></span></span>
+      <span><b aria-hidden="true">☁</b><span>Cloud<small>ready</small></span></span>
+    </div>
+  </header>
+
+  <div class="admin-login-content">
+    <section class="admin-login-visual" aria-label="Campus administration">
+      <svg class="admin-campus-art" viewBox="0 0 820 610" role="img" aria-label="Illustration of a modern college campus">
+        <defs>
+          <linearGradient id="campus-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9efff"/><stop offset="1" stop-color="#f9fcff"/></linearGradient>
+          <linearGradient id="campus-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#66b5ec"/><stop offset="1" stop-color="#1e5fa7"/></linearGradient>
+          <linearGradient id="campus-ground" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9dfc2"/><stop offset="1" stop-color="#e3efd8"/></linearGradient>
+        </defs>
+        <rect width="820" height="610" fill="url(#campus-sky)"/>
+        <circle cx="674" cy="102" r="42" fill="#fff3c4"/>
+        <path d="M0 335 103 280l85 36 117-91 117 93 94-72 118 70 94-50 92 52v120H0z" fill="#b9d9e9" opacity=".7"/>
+        <rect y="388" width="820" height="222" fill="url(#campus-ground)"/>
+        <path d="m271 610 115-211h68l119 211z" fill="#e9e7dc"/>
+        <path d="m318 610 85-211h28l83 211z" fill="#faf9f0"/>
+        <g stroke="#d8e8f1" stroke-width="8">
+          <path d="M120 234h207v178H120z" fill="#edf7fc"/>
+          <path d="M338 165h290v247H338z" fill="url(#campus-glass)"/>
+          <path d="M507 225h177v187H507z" fill="#e8f4fb"/>
+        </g>
+        <path d="M108 236h229l-25-34H136zM325 168h316l-37-40H364zM496 228h199l-23-32H521z" fill="#163c72"/>
+        <g fill="#f5fbff" opacity=".95">
+          <path d="M143 263h37v45h-37zm61 0h37v45h-37zm61 0h37v45h-37zM143 330h37v45h-37zm61 0h37v45h-37zm61 0h37v45h-37z"/>
+          <path d="M362 198h51v44h-51zm74 0h51v44h-51zm74 0h51v44h-51zm74 0h37v44h-37zM362 264h51v44h-51zm74 0h51v44h-51zm74 0h51v44h-51zm74 0h37v44h-37zM362 330h51v45h-51zm74 0h51v45h-51zm74 0h51v45h-51zm74 0h37v45h-37z"/>
+          <path d="M526 254h44v47h-44zm69 0h44v47h-44zm-69 72h44v48h-44zm69 0h44v48h-44z"/>
+        </g>
+        <g fill="#3d8b5e">
+          <circle cx="77" cy="387" r="42"/><circle cx="737" cy="387" r="45"/><circle cx="704" cy="355" r="31"/><circle cx="112" cy="352" r="30"/>
+        </g>
+        <g fill="#286644"><rect x="70" y="383" width="14" height="55"/><rect x="731" y="382" width="14" height="58"/><rect x="107" y="353" width="10" height="55"/><rect x="700" y="354" width="10" height="54"/></g>
+        <path d="M0 455c112-44 202-51 311-22 103 27 171 15 269-11 96-25 164-18 240 8v180H0z" fill="#75ad78" opacity=".78"/>
+      </svg>
+      <div class="admin-campus-shade"></div>
+      <div class="admin-login-visual-copy">
+        <span class="admin-visual-kicker">CAMPUS ADMINISTRATION</span>
+        <h1>Everything your campus needs,<br>in one place.</h1>
+        <p>Manage student records, classes, attendance and results with confidence.</p>
+      </div>
+      <div class="admin-visual-footnote"><span class="admin-visual-dot"></span> A clearer view of your college</div>
+    </section>
+
+    <section class="admin-login-panel">
+      <div class="admin-login-panel-inner">
+        <div class="admin-login-emblem" aria-hidden="true">♛</div>
+        <p class="admin-login-eyebrow">ADMINISTRATOR PORTAL</p>
+        <h2>Welcome back</h2>
+        <p class="admin-login-description">Sign in to continue to your campus dashboard.</p>
+        <form method="post" class="admin-login-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="username">Admin username</label>
+          <div class="admin-login-input"><span aria-hidden="true">♙</span><input id="username" name="username" required placeholder="Enter your username" autocomplete="username"></div>
+          <label for="password">Password</label>
+          <div class="admin-login-input"><span aria-hidden="true">▣</span><input id="password" name="password" type="password" required placeholder="Enter your password" autocomplete="current-password"></div>
+          <button class="admin-login-submit" type="submit"><span>Sign in to Admin</span><span aria-hidden="true">→</span></button>
+        </form>
+        <div class="admin-login-links"><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a><a href="{{ url_for('auth.portals') }}">All portals</a></div>
+        <p class="admin-login-assurance"><span aria-hidden="true">✓</span> Secure sign-in · Administrator access only</p>
+      </div>
+    </section>
+  </div>
+  <footer class="admin-login-footer">Student Management System <span>·</span> College administration</footer>
+</div>
+{% else %}
 <div class="login-page">
   <section class="mobile-login-header" aria-label="College portal">
     <div class="mobile-brand-row">
@@ -31,4 +107,5 @@
     <p class="hint"><a href="{{ url_for('auth.portals') }}">Choose another portal</a></p>
   </section>
 </div>
+{% endif %}
 {% endblock %}
