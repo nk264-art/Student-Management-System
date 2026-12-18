@@ -68,14 +68,6 @@
         </div>
       </header>
       <main class="admin-main">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}{% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
-        {% endwith %}
-        {% block content %}{% endblock %}
-      </main>
-      <footer class="admin-footer">Student Management System <span>·</span> College administration</footer>
-    </div>
-  </div>
   {% else %}
     {% if current_user.is_authenticated %}
     <header class="topbar">
@@ -113,13 +105,19 @@
     </header>
     {% endif %}
     <main class="container {% if not current_user.is_authenticated %}auth-container{% endif %}">
+  {% endif %}
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}{% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
       {% endwith %}
       {% block content %}{% endblock %}
     </main>
-    {% if not (login_role is defined and login_role == 'admin') %}<footer>Student Management System · College Portal</footer>{% endif %}
-  {% endif %}
+    {% if current_user.is_authenticated and current_user.has_role('admin') %}
+      <footer class="admin-footer">Student Management System <span>·</span> College administration</footer>
+    </div>
+  </div>
+    {% elif not (login_role is defined and login_role == 'admin') %}
+      <footer>Student Management System · College Portal</footer>
+    {% endif %}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
   <script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
   {% if current_user.is_authenticated and current_user.has_role('admin') %}<script src="{{ url_for('static', filename='admin.js') }}" defer></script>{% endif %}
