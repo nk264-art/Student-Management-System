@@ -58,7 +58,7 @@ A beginner-friendly CSE minor project built with Python Flask and SQLite.
 7. Delete a sample record if required.
 
 ## Database
-For local development, the app creates a SQLite database file named `students.db`. On Vercel, set `DATABASE_URL` (or `POSTGRES_URL`) to a hosted PostgreSQL connection string; the app creates the `students`, `attendance`, and `results` tables automatically. Vercel's function filesystem is read-only, so SQLite is only supported for local development.
+For local development, the app creates a SQLite database file named `students.db`. On Vercel, set `DATABASE_URL` (or `POSTGRES_URL`) to a hosted PostgreSQL connection string; the app creates the `students`, `attendance`, and `results` tables automatically. If no database URL is configured, the app uses `/tmp/students.db` so the demo can still start, but that storage is temporary and may differ across function instances. Connect PostgreSQL for persistent records.
 
 ## Important note
 This is an academic demonstration project. The login credentials and Flask secret key are hard-coded for local demonstration only. For real deployment, use hashed passwords, environment-based secrets, CSRF protection, HTTPS, and proper role-based access control.

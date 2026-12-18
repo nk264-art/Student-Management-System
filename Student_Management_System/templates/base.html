@@ -20,6 +20,9 @@
   </header>
   {% endif %}
   <main class="container {% if not session.get('logged_in') %}auth-container{% endif %}">
+    {% if use_ephemeral_db %}
+      <div class="flash warning" role="alert">Temporary storage is active. Records may disappear when Vercel restarts or uses another function instance. Connect PostgreSQL in Vercel to keep records permanently.</div>
+    {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}

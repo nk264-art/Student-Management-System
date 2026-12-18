@@ -6,8 +6,13 @@ import os
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "change-this-secret-key-before-deployment")
-DB_PATH = Path(__file__).with_name("students.db")
 DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
+USE_EPHEMERAL_DB = bool(os.getenv("VERCEL")) and not DATABASE_URL
+DB_PATH = (
+    Path("/tmp/students.db")
+    if USE_EPHEMERAL_DB
+    else Path(__file__).with_name("students.db")
+)
 
 try:
     import psycopg
@@ -46,12 +51,6 @@ def get_db():
             raise RuntimeError("Install the psycopg[binary] package to use PostgreSQL.")
         connection = psycopg.connect(DATABASE_URL, row_factory=dict_row)
         return PostgresConnection(connection)
-
-    if os.getenv("VERCEL"):
-        raise RuntimeError(
-            "Set DATABASE_URL (or POSTGRES_URL) to a hosted PostgreSQL connection "
-            "in Vercel Project Settings. SQLite cannot be written on Vercel."
-        )
 
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -100,6 +99,10 @@ def init_db():
 
 # Create tables automatically for local runs and hosted PostgreSQL deployments.
 init_db()
+
+@app.context_processor
+def inject_storage_status():
+    return {"use_ephemeral_db": USE_EPHEMERAL_DB}
 
 def login_required(view):
     @wraps(view)
