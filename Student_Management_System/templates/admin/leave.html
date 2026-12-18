@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Leave Requests | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">REQUESTS</p><h1>Leave requests</h1><p class="muted">Review student and teacher requests.</p></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Person</th><th>Dates</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead><tbody>{% for item in requests %}<tr><td>{% if item.student_id %}Student · {{ item.student.roll_no }} · {{ item.student.name }}{% else %}Teacher · {{ item.teacher.employee_id }} · {{ item.teacher.name }}{% endif %}</td><td>{{ item.starts_on }} – {{ item.ends_on }}</td><td>{{ item.reason }}</td><td>{{ item.status }}</td><td>{% if item.status == 'Pending' %}<form class="actions" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_id" value="{{ item.id }}"><button class="btn" name="status" value="Approved" type="submit">Approve</button><button class="btn secondary" name="status" value="Rejected" type="submit">Reject</button></form>{% else %}{{ item.reviewed_at or 'Reviewed' }}{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="empty">No leave requests received.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}My Assignments | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>My assignments</h1><p class="muted">Assignments for your linked class.</p></div></div>
+<section class="panel"><div class="assignment-list">{% for assignment in assignments %}<article class="assignment-card"><div><p class="eyebrow">{{ assignment.subject.name }}</p><h2>{{ assignment.title }}</h2><p>{{ assignment.description or 'No extra instructions.' }}</p><small class="muted">Due {{ assignment.due_at or 'date not set' }}</small></div><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="assignment_id" value="{{ assignment.id }}"><label for="response-{{ assignment.id }}">Your submission</label><textarea id="response-{{ assignment.id }}" name="text_response" rows="3" required>{{ submissions.get(assignment.id).text_response if submissions.get(assignment.id) else '' }}</textarea><button class="btn" type="submit">Submit work</button>{% if submissions.get(assignment.id) %}<span class="muted">Submitted {{ submissions.get(assignment.id).submitted_at }}</span>{% endif %}</form></article>{% else %}<p class="empty">No assignments available for your linked class.</p>{% endfor %}</div></section>
+{% endblock %}

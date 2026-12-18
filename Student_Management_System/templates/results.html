@@ -4,12 +4,13 @@
 <div class="page-heading"><div><p class="eyebrow">ACADEMIC PERFORMANCE</p><h1>Results</h1><p class="muted">Maintain subject-wise marks for each student.</p></div></div>
 <section class="panel"><h2>Add Result</h2>
 {% if students %}<form method="post" class="form-grid compact">
-<div><label>Student</label><select name="student_id" required>{% for s in students %}<option value="{{ s.id }}">{{ s.roll_no }} — {{ s.name }}</option>{% endfor %}</select></div>
-<div><label>Subject</label><input name="subject" required placeholder="e.g. DBMS"></div>
-<div><label>Marks (0–100)</label><input name="marks" type="number" min="0" max="100" step="0.5" required></div>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><label for="student_id">Student</label><select id="student_id" name="student_id" required>{% for s in students %}<option value="{{ s.id }}">{{ s.roll_no }} — {{ s.name }}</option>{% endfor %}</select></div>
+<div><label for="subject">Subject</label><input id="subject" name="subject" required placeholder="e.g. Database Systems" maxlength="120"></div>
+<div><label for="marks">Marks (0–100)</label><input id="marks" name="marks" type="number" min="0" max="100" step="0.5" required></div>
 <div class="form-actions"><button class="btn" type="submit">Add Result</button></div></form>
 {% else %}<p class="empty">Add a student before entering results.</p>{% endif %}</section>
 <section class="panel"><h2>Result Records</h2><div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Student</th><th>Subject</th><th>Marks</th><th>Action</th></tr></thead><tbody>
-{% for r in results %}<tr><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.subject }}</td><td>{{ "%.1f"|format(r.marks) }}</td><td><form method="post" action="{{ url_for('delete_result', result_id=r.id) }}" onsubmit="return confirm('Delete this result entry?')"><button class="link-danger" type="submit">Delete</button></form></td></tr>{% else %}<tr><td colspan="5" class="empty">No results entered yet.</td></tr>{% endfor %}
+{% for r in results %}<tr><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.subject }}</td><td>{{ "%.1f"|format(r.marks) }}</td><td><form method="post" action="{{ url_for('admin.delete_result', result_id=r.id) }}" onsubmit="return confirm('Delete this result entry?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link-danger" type="submit">Delete</button></form></td></tr>{% else %}<tr><td colspan="5" class="empty">No results entered yet.</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endblock %}

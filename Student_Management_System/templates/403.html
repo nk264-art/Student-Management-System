@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Access denied | SMS{% endblock %}
+{% block content %}
+<section class="panel message-panel"><p class="eyebrow">ACCESS CONTROL</p><h1>That area is restricted</h1><p class="muted">Your account does not have permission to view this page.</p><a class="btn" href="{{ url_for('index') }}">Return to your portal</a></section>
+{% endblock %}

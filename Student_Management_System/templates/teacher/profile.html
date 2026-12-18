@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}My Profile | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">TEACHER PORTAL</p><h1>My profile</h1><p class="muted">Your staff record and assigned department.</p></div></div>
+{% if teacher %}<section class="panel"><dl class="profile-grid"><div><dt>Name</dt><dd>{{ teacher.name }}</dd></div><div><dt>Employee ID</dt><dd>{{ teacher.employee_id }}</dd></div><div><dt>Email</dt><dd>{{ teacher.email or '—' }}</dd></div><div><dt>Phone</dt><dd>{{ teacher.phone or '—' }}</dd></div><div><dt>Department</dt><dd>{{ teacher.department.name if teacher.department else '—' }}</dd></div><div><dt>Account</dt><dd>{{ 'Active' if teacher.user.is_active else 'Disabled' }}</dd></div></dl></section>{% else %}<section class="panel"><p class="empty">Your account is not linked to a teacher record.</p></section>{% endif %}
+{% endblock %}

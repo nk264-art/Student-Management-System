@@ -1,17 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Admin Login | SMS{% endblock %}
+{% block title %}{{ login_role|title }} Login | SMS{% endblock %}
 {% block content %}
-<section class="login-card">
-  <div class="logo-circle">SMS</div>
-  <h1>Welcome back</h1>
-  <p class="muted">Sign in to manage student information</p>
-  <form method="post">
-    <label>Username</label>
-    <input name="username" required placeholder="Enter username" autocomplete="username">
-    <label>Password</label>
-    <input name="password" type="password" required placeholder="Enter password" autocomplete="current-password">
-    <button class="btn full" type="submit">Login to Dashboard</button>
-  </form>
-  <p class="hint">Demo: <b>admin</b> / <b>admin123</b></p>
-</section>
+<div class="login-page">
+  <section class="mobile-login-header" aria-label="College portal">
+    <div class="mobile-brand-row">
+      <span class="mobile-brand-mark" aria-hidden="true">✦</span>
+      <span>Campus<span class="mobile-brand-light">Connect</span></span>
+    </div>
+    <p class="mobile-kicker">COLLEGE MANAGEMENT PORTAL</p>
+    <h2>Your campus,<br>all in one place.</h2>
+    <p class="mobile-intro">Sign in to manage student information and academic records.</p>
+    <div class="mobile-orbit mobile-orbit-one" aria-hidden="true"></div>
+    <div class="mobile-orbit mobile-orbit-two" aria-hidden="true"></div>
+  </section>
+
+  <section class="login-card">
+    <div class="logo-circle">SMS</div>
+    <p class="mobile-form-kicker">{{ login_role|upper }} PORTAL</p>
+    <h1>Welcome back{% if login_role != 'admin' %}, {{ login_role|title }}{% endif %}</h1>
+    <p class="muted">{{ {'admin': 'Sign in to manage student information', 'teacher': 'Sign in to manage your classes', 'student': 'Sign in to view your academic details'}[login_role] }}</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username">{{ {'admin': 'Username', 'teacher': 'Employee ID or username', 'student': 'Roll number'}[login_role] }}</label>
+      <input id="username" name="username" required placeholder="{{ {'admin': 'Enter username', 'teacher': 'Enter employee ID or username', 'student': 'Enter roll number'}[login_role] }}" autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required placeholder="Enter password" autocomplete="current-password">
+      <button class="btn full" type="submit">Sign in to {{ login_role|title }} Portal</button>
+    </form>
+    <p class="hint"><a href="{{ url_for('auth.portals') }}">Choose another portal</a></p>
+  </section>
+</div>
 {% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Reports | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">REPORTS AND ANALYTICS</p><h1>Reports</h1><p class="muted">Attendance summary and fee collection overview.</p></div><a class="btn" href="{{ url_for('admin.attendance_csv') }}">Download Attendance CSV</a></div>
+<div class="stats"><div class="stat-card"><span>Students</span><strong>{{ student_count }}</strong></div><div class="stat-card"><span>Teachers</span><strong>{{ teacher_count }}</strong></div><div class="stat-card"><span>Fees assigned</span><strong>{{ fees|length }}</strong></div></div>
+<section class="panel"><h2>Attendance by student</h2><div class="table-wrap"><table><thead><tr><th>Roll number</th><th>Student</th><th>Present</th><th>Total</th><th>Attendance</th></tr></thead><tbody>{% for row in attendance_rows %}<tr><td>{{ row.student.roll_no }}</td><td>{{ row.student.name }}</td><td>{{ row.present }}</td><td>{{ row.total }}</td><td><span class="status {{ 'absent' if row.percentage < 75 and row.total else 'present' }}">{{ row.percentage }}%</span></td></tr>{% else %}<tr><td colspan="5" class="empty">No students available.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Attendance | SMS{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">DAILY TRACKING</p><h1>Attendance</h1><p class="muted">Record attendance by student and date.</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">DAILY TRACKING</p><h1>Attendance</h1><p class="muted">Record and review attendance. Admin corrections are written to the audit history.</p></div><a class="btn secondary" href="{{ url_for('admin.attendance_audit') }}">View correction history</a></div>
 <section class="panel"><h2>Mark Attendance</h2>
 {% if students %}<form method="post" class="form-grid compact">
-<div><label>Student</label><select name="student_id" required>{% for s in students %}<option value="{{ s.id }}">{{ s.roll_no }} — {{ s.name }}</option>{% endfor %}</select></div>
-<div><label>Date</label><input type="date" name="attendance_date" required></div>
-<div><label>Status</label><select name="status"><option>Present</option><option>Absent</option></select></div>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><label for="student_id">Student</label><select id="student_id" name="student_id" required>{% for s in students %}<option value="{{ s.id }}">{{ s.roll_no }} — {{ s.name }}</option>{% endfor %}</select></div>
+<div><label for="subject_id">Subject (optional)</label><select id="subject_id" name="subject_id"><option value="">General</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} — {{ s.name }}</option>{% endfor %}</select></div>
+<div><label for="attendance_date">Date</label><input id="attendance_date" type="date" name="attendance_date" value="{{ today if today is defined else '' }}" required></div>
+<div><label for="status">Status</label><select id="status" name="status"><option>Present</option><option>Absent</option><option>Leave</option></select></div>
 <div class="form-actions"><button class="btn" type="submit">Save Attendance</button></div></form>
 {% else %}<p class="empty">Add a student before recording attendance.</p>{% endif %}</section>
-<section class="panel"><h2>Recent Attendance</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Roll No.</th><th>Student</th><th>Status</th></tr></thead><tbody>
-{% for a in records %}<tr><td>{{ a.attendance_date }}</td><td>{{ a.roll_no }}</td><td>{{ a.name }}</td><td><span class="status {{ a.status|lower }}">{{ a.status }}</span></td></tr>{% else %}<tr><td colspan="4" class="empty">No attendance recorded yet.</td></tr>{% endfor %}
+<section class="panel"><h2>Recent Attendance</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Roll No.</th><th>Student</th><th>Subject</th><th>Status</th><th>Correct record</th></tr></thead><tbody>
+{% for a in records %}<tr><td>{{ a.attendance_date.isoformat() }}</td><td>{{ a.student.roll_no }}</td><td>{{ a.student.name }}</td><td>{{ a.subject.name if a.subject else 'General' }}</td><td><span class="status {{ a.status|lower }}">{{ a.status }}</span></td><td><form class="correction-form" method="post" action="{{ url_for('admin.correct_attendance', attendance_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status" aria-label="Corrected status"><option {% if a.status == 'Present' %}selected{% endif %}>Present</option><option {% if a.status == 'Absent' %}selected{% endif %}>Absent</option><option {% if a.status == 'Leave' %}selected{% endif %}>Leave</option></select><input name="reason" required maxlength="300" placeholder="Correction reason" aria-label="Correction reason"><button class="btn secondary" type="submit">Correct</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="empty">No attendance recorded yet.</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endblock %}

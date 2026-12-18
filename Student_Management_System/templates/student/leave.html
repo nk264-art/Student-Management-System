@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Leave Request | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Leave requests</h1><p class="muted">Request leave and review the decision status.</p></div></div>
+{% if profile %}<section class="panel"><h2>Apply for leave</h2><form method="post" class="form-grid compact"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div><label for="starts_on">From</label><input id="starts_on" name="starts_on" type="date" required></div><div><label for="ends_on">Through</label><input id="ends_on" name="ends_on" type="date" required></div><div class="span-two"><label for="reason">Reason</label><textarea id="reason" name="reason" rows="3" required maxlength="1000"></textarea></div><div class="form-actions"><button class="btn" type="submit">Submit Request</button></div></form></section>{% endif %}
+<section class="panel"><h2>Request history</h2><div class="table-wrap"><table><thead><tr><th>Dates</th><th>Reason</th><th>Status</th></tr></thead><tbody>{% for item in requests %}<tr><td>{{ item.starts_on }} – {{ item.ends_on }}</td><td>{{ item.reason }}</td><td><span class="status {{ item.status|lower }}">{{ item.status }}</span></td></tr>{% else %}<tr><td colspan="3" class="empty">No leave requests yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

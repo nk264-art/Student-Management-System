@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Classes and Sections | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ACADEMIC STRUCTURE</p><h1>Classes and sections</h1><p class="muted">Organize each course semester into sections.</p></div></div>
+<section class="panel"><h2>Add class section</h2><form method="post" class="form-grid compact"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div><label for="course_id">Course</label><select id="course_id" name="course_id" required><option value="">Choose course</option>{% for c in courses %}<option value="{{ c.id }}">{{ c.code }} — {{ c.name }}</option>{% endfor %}</select></div><div><label for="semester">Semester</label><input id="semester" name="semester" required maxlength="16" placeholder="5"></div><div><label for="section">Section</label><input id="section" name="section" value="A" required maxlength="16"></div><div class="form-actions"><button class="btn" type="submit">Add Section</button></div></form></section>
+<section class="panel"><h2>Classes</h2><div class="table-wrap"><table><thead><tr><th>Course</th><th>Semester</th><th>Section</th></tr></thead><tbody>{% for c in classes %}<tr><td>{{ c.course.code }} — {{ c.course.name }}</td><td>{{ c.semester }}</td><td>{{ c.section }}</td></tr>{% else %}<tr><td colspan="3" class="empty">Create a course before adding classes.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

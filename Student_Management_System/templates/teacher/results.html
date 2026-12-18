@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Marks | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">TEACHER PORTAL</p><h1>Marks</h1><p class="muted">Only enter marks for your assigned subjects and students.</p></div></div>
+<section class="panel"><h2>Enter marks</h2>{% if subjects %}<form method="post" class="form-grid compact"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div><label for="subject_id">Subject</label><select id="subject_id" name="subject_id" required><option value="">Choose subject</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} — {{ s.name }}</option>{% endfor %}</select></div><div><label for="student_id">Student</label><select id="student_id" name="student_id" required><option value="">Choose student</option>{% for s in subjects %}{% for student in students_by_subject[s.id] %}<option value="{{ student.id }}" data-subject="{{ s.id }}">{{ student.roll_no }} — {{ student.name }}</option>{% endfor %}{% endfor %}</select></div><div><label for="marks">Marks (0–100)</label><input id="marks" name="marks" type="number" min="0" max="100" step="0.5" required></div><div class="form-actions"><button class="btn" type="submit">Save Marks</button></div></form>{% else %}<p class="empty">No subjects are assigned to your account yet.</p>{% endif %}</section>
+<section class="panel"><h2>Entered marks</h2><div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Student</th><th>Subject</th><th>Marks</th></tr></thead><tbody>{% for r in results %}<tr><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.subject }}</td><td>{{ "%.1f"|format(r.marks) }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No marks entered yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<script>
+const subjectSelect=document.getElementById('subject_id');const studentSelect=document.getElementById('student_id');
+if(subjectSelect&&studentSelect){const filterStudents=()=>{const subject=subjectSelect.value;let selected=false;for(const option of studentSelect.options){if(!option.dataset.subject){option.hidden=false;continue}option.hidden=option.dataset.subject!==subject;if(option.selected&&option.hidden)selected=true}if(selected)studentSelect.value=''};subjectSelect.addEventListener('change',filterStudents);filterStudents()}
+</script>
+{% endblock %}

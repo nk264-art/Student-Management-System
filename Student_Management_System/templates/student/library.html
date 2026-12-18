@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}My Library | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Library books</h1><p class="muted">Your issued books and due dates.</p></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Book</th><th>Author</th><th>Issued</th><th>Due</th><th>Returned</th></tr></thead><tbody>{% for issue in issues %}<tr><td>{{ issue.book.title }}</td><td>{{ issue.book.author }}</td><td>{{ issue.issued_on }}</td><td>{{ issue.due_on }}</td><td>{{ issue.returned_on or 'Not returned' }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No books are currently linked to your account.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

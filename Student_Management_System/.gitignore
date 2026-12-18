@@ -1,0 +1,12 @@
+.env
+.venv/
+venv/
+venu/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+migrations/versions/__pycache__/
+static/uploads/*
+!static/uploads/.gitkeep

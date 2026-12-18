@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Page not found | SMS{% endblock %}
+{% block content %}
+<section class="panel message-panel"><p class="eyebrow">404</p><h1>We could not find that page</h1><p class="muted">The page may have moved or the address may be incorrect.</p><a class="btn" href="{{ url_for('index') }}">Go to portal</a></section>
+{% endblock %}

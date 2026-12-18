@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Teachers | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STAFF MANAGEMENT</p><h1>Teachers</h1><p class="muted">Teacher portal accounts use the employee ID as their sign-in name.</p></div></div>
+<section class="panel"><h2>Add teacher and portal account</h2><form method="post" class="form-grid">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><label for="employee_id">Employee ID *</label><input id="employee_id" name="employee_id" required maxlength="40"></div>
+<div><label for="name">Full name *</label><input id="name" name="name" required maxlength="120"></div>
+<div><label for="email">Email</label><input id="email" name="email" type="email" maxlength="254"></div>
+<div><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="32"></div>
+<div><label for="department_id">Department</label><select id="department_id" name="department_id"><option value="">Choose department</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+<div><label for="password">Temporary password *</label><input id="password" name="password" type="password" minlength="12" required autocomplete="new-password"><small class="muted">At least 12 characters. Share it with the teacher securely.</small></div>
+<div class="form-actions span-two"><button class="btn" type="submit">Create Teacher</button></div>
+</form></section>
+<section class="panel"><h2>Teacher directory</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Email</th><th>Portal</th><th>Action</th></tr></thead><tbody>
+{% for t in teachers %}<tr><td>{{ t.employee_id }}</td><td>{{ t.name }}</td><td>{{ t.department.name if t.department else '—' }}</td><td>{{ t.email or '—' }}</td><td>{% if t.user %}<span class="status present">Enabled</span>{% else %}<span class="status">No account</span>{% endif %}</td><td><form method="post" action="{{ url_for('admin.delete_teacher', teacher_id=t.id) }}" onsubmit="return confirm('Delete this teacher account?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link-danger" type="submit">Delete</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">No teachers added.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

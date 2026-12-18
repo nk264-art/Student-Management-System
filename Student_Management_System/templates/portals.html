@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Choose your portal | SMS{% endblock %}
+{% block content %}
+<section class="portal-page">
+  <div class="portal-hero">
+    <span class="portal-mark" aria-hidden="true">✦</span>
+    <p class="eyebrow">COLLEGE STUDENT MANAGEMENT SYSTEM</p>
+    <h1>One campus.<br class="mobile-break"> Three ways in.</h1>
+    <p>Choose your secure portal to continue.</p>
+  </div>
+  <div class="portal-grid">
+    <article class="portal-card admin-portal">
+      <span class="portal-icon" aria-hidden="true">♛</span>
+      <p class="eyebrow">CAMPUS ADMINISTRATION</p>
+      <h2>Admin Login</h2>
+      <p>Manage student records, classes, attendance and results.</p>
+      <form class="portal-login-form" method="post" action="{{ url_for('auth.login', role='admin') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="admin-username">Username</label><input id="admin-username" name="username" autocomplete="username" placeholder="Enter admin username" required>
+        <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        <button class="btn full" type="submit">Sign in as Admin</button>
+      </form>
+      <a class="btn full mobile-portal-link" href="{{ url_for('auth.login', role='admin') }}">Continue as Admin</a>
+    </article>
+    <article class="portal-card teacher-portal">
+      <span class="portal-icon" aria-hidden="true">▤</span>
+      <p class="eyebrow">TEACHING STAFF</p>
+      <h2>Teacher Login</h2>
+      <p>Manage assigned classes, mark attendance and post assignments.</p>
+      <form class="portal-login-form" method="post" action="{{ url_for('auth.login', role='teacher') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="teacher-username">Employee ID or username</label><input id="teacher-username" name="username" autocomplete="username" placeholder="Enter employee ID" required>
+        <label for="teacher-password">Password</label><input id="teacher-password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        <button class="btn full" type="submit">Sign in as Teacher</button>
+      </form>
+      <a class="btn full mobile-portal-link" href="{{ url_for('auth.login', role='teacher') }}">Continue as Teacher</a>
+    </article>
+    <article class="portal-card student-portal">
+      <span class="portal-icon" aria-hidden="true">⌂</span>
+      <p class="eyebrow">STUDENT SERVICES</p>
+      <h2>Student Login</h2>
+      <p>View your attendance, results, fees, timetable and notices.</p>
+      <form class="portal-login-form" method="post" action="{{ url_for('auth.login', role='student') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="student-username">Roll number</label><input id="student-username" name="username" autocomplete="username" placeholder="Enter roll number" required>
+        <label for="student-password">Password</label><input id="student-password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        <button class="btn full" type="submit">Sign in as Student</button>
+      </form>
+      <a class="btn full mobile-portal-link" href="{{ url_for('auth.login', role='student') }}">Continue as Student</a>
+    </article>
+  </div>
+  <p class="portal-security">Secure sign-in · Access is limited to your assigned role</p>
+</section>
+{% endblock %}

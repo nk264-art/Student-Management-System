@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Notices | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Notices and announcements</h1><p class="muted">Updates published for students and the whole college.</p></div></div>
+<section class="panel"><div class="notice-list">{% for notice in notices %}<article><p class="eyebrow">{{ notice.created_at.strftime('%d %b %Y') }} · {{ notice.audience|title }}</p><h2>{{ notice.title }}</h2><p>{{ notice.body }}</p></article>{% else %}<p class="empty">No notices are available.</p>{% endfor %}</div></section>
+{% endblock %}

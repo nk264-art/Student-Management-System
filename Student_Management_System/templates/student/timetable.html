@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}My Timetable | SMS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>My timetable</h1><p class="muted">Your class schedule, maintained by the college.</p></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th></tr></thead><tbody>{% for entry in entries %}<tr><td>{{ ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][entry.weekday] }}</td><td>{{ entry.starts_at }}–{{ entry.ends_at }}</td><td>{{ entry.subject.name }}</td><td>{{ entry.teacher.name if entry.teacher else '—' }}</td><td>{{ entry.room or '—' }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No timetable has been published for your class.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}
